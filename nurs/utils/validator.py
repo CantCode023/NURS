@@ -18,11 +18,11 @@ def validate_text(text: Union[str, None]) -> bool:
     """
     MAX_LENGTH = 100000
     
-    if not text or len(text.strip()) == 0:
-        raise EmptyText("Text cannot be empty!")
-        
     if not isinstance(text, str):
         raise TypeError("Text must be a string!")
+    
+    if not text or len(text.strip()) == 0:
+        raise EmptyText("Text cannot be empty!")
     
     if len(text) > MAX_LENGTH:
         raise TextTooLong(f"Text length exceeds maximum limit of {MAX_LENGTH} characters")
