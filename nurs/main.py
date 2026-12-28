@@ -5,6 +5,8 @@ from .encryption import Encryption
 from .utils.logger import Logger
 logger = Logger()
 
+DEFAULT_TIMEOUT = 30
+
 class NURS:
     def __init__(self, gemini_api_key, bearer):
         self.gemini_api_key = gemini_api_key
@@ -50,7 +52,7 @@ class NURS:
             'sec-ch-ua-mobile': '?0', 'sec-ch-ua-platform': '"Windows"',
         }
 
-        requests.options(url, headers=option_headers)
+        requests.options(url, headers=option_headers, timeout=DEFAULT_TIMEOUT)
         if data is not None:
             post_headers = {
                 'Accept': 'application/json, text/plain, */*',
@@ -71,9 +73,9 @@ class NURS:
                 'sec-ch-ua-platform': '"Windows"',
             }
             json_data = {"data": data.json()}
-            response = requests.request(method=method, url=url, headers=post_headers, json=json_data)
+            response = requests.request(method=method, url=url, headers=post_headers, json=json_data, timeout=DEFAULT_TIMEOUT)
             return response.json()
-        response = requests.request(method=method, url=url, headers=headers)
+        response = requests.request(method=method, url=url, headers=headers, timeout=DEFAULT_TIMEOUT)
         return response.json()
 
     def _get_id(self) -> int:

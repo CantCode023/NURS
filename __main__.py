@@ -55,10 +55,12 @@ Discord: bd8344[/bright_black]"""
     
     print(f"\n{text}")
     
+REQUEST_TIMEOUT = 30
+
 def upload_cli(api:dict[str, str]):
     show_menu("")
     url = Prompt.ask("Please enter the URL of the article")
-    r = requests.get(url)
+    r = requests.get(url, timeout=REQUEST_TIMEOUT)
     logger.success("URL exists")
     soup = BeautifulSoup(r.text, "html.parser")
     logger.success("Successfully parsed HTML")
