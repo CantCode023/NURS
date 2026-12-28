@@ -1,6 +1,10 @@
+import json
+
 import google.generativeai as genai
 from google.ai.generativelanguage_v1beta.types import content
-from ..utils.validator import validate_text
+
+from ..utils.exceptions import InvalidResponseError
+from ..utils.validator import validate_summarizer_response, validate_text
 
 class Summarizer:
     def __init__(self, api_key:str):
@@ -36,5 +40,14 @@ class Summarizer:
         
         chat_session = model.start_chat(history=[])
         response = chat_session.send_message(text)
-        
+
+        if response is None or not isinstance(getattr(response, "text", None), str) or not response.text.strip():
+            raise InvalidResponseError("Summarizer returned an empty response.")
+
+        try:
+            data = json.loads(response.text)
+        except json.JSONDecodeError as e:
+            raise InvalidResponseError("Summarizer response was not valid JSON.") from e
+
+        validate_summarizer_response(data)
         return response.text

@@ -3,6 +3,8 @@ from typing import Optional
 from .utils.models import Nilam
 from .encryption import Encryption
 from .utils.logger import Logger
+from .utils.exceptions import InvalidResponseError
+from .utils.validator import validate_http_response, validate_upload_response, validate_user_response
 logger = Logger()
 
 DEFAULT_TIMEOUT = 30
@@ -52,7 +54,8 @@ class NURS:
             'sec-ch-ua-mobile': '?0', 'sec-ch-ua-platform': '"Windows"',
         }
 
-        requests.options(url, headers=option_headers, timeout=DEFAULT_TIMEOUT)
+        preflight = requests.options(url, headers=option_headers, timeout=DEFAULT_TIMEOUT)
+        validate_http_response(preflight, context="AINS preflight request")
         if data is not None:
             post_headers = {
                 'Accept': 'application/json, text/plain, */*',
@@ -74,14 +77,23 @@ class NURS:
             }
             json_data = {"data": data.json()}
             response = requests.request(method=method, url=url, headers=post_headers, json=json_data, timeout=DEFAULT_TIMEOUT)
-            return response.json()
+            validate_http_response(response, context=f"AINS {method} request")
+            try:
+                return response.json()
+            except ValueError as e:
+                raise InvalidResponseError(f"AINS {method} response was not valid JSON.") from e
         response = requests.request(method=method, url=url, headers=headers, timeout=DEFAULT_TIMEOUT)
-        return response.json()
+        validate_http_response(response, context=f"AINS {method} request")
+        try:
+            return response.json()
+        except ValueError as e:
+            raise InvalidResponseError(f"AINS {method} response was not valid JSON.") from e
 
     def _get_id(self) -> int:
         URL = "/users/me?populate=*"
         logger.log("Requesting user ID...")
         response = self._request_api(URL, "GET")
+        validate_user_response(response)
         return response["id"]
 
     def upload(self, nilam:Nilam):
@@ -90,8 +102,12 @@ class NURS:
         nilam.user = self._get_id()
         logger.success(f"User ID fetched: {nilam.user}")
         logger.log("Encrypting data to generate provider...")
-        nilam.provider = self.encryption.get_provider(nilam.get_provider_parameter())
+        provider = self.encryption.get_provider(nilam.get_provider_parameter())
+        if not isinstance(provider, str) or not provider.strip():
+            raise InvalidResponseError("Failed to generate a valid provider token.")
+        nilam.provider = provider
         logger.success("Successfully generated provider")
 
         response = self._request_api(URL, method="POST", data=nilam)
+        validate_upload_response(response)
         return response

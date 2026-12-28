@@ -14,6 +14,10 @@ def test_nurs_initialization(nurs):
 @patch('requests.request')
 @patch('requests.options')
 def test_request_api(mock_options, mock_request, nurs):
+    mock_options.return_value.ok = True
+    mock_options.return_value.status_code = 200
+    mock_request.return_value.ok = True
+    mock_request.return_value.status_code = 200
     mock_request.return_value.json.return_value = {"data": "test"}
     
     result = nurs._request_api("/test")

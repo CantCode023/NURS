@@ -14,6 +14,8 @@ from nurs.summarizer import Summarizer
 from nurs.encryption import Encryption
 from nurs.utils.models import Nilam
 from nurs.utils.logger import Logger
+from nurs.utils.exceptions import APIResponseError, InvalidResponseError
+from nurs.utils.validator import validate_http_response, validate_summarizer_response
 logger = Logger()
 
 def save_api(gemini_api_key, jb_app_token):
@@ -61,6 +63,7 @@ def upload_cli(api:dict[str, str]):
     show_menu("")
     url = Prompt.ask("Please enter the URL of the article")
     r = requests.get(url, timeout=REQUEST_TIMEOUT)
+    validate_http_response(r, context="Article fetch")
     logger.success("URL exists")
     soup = BeautifulSoup(r.text, "html.parser")
     logger.success("Successfully parsed HTML")
@@ -68,14 +71,28 @@ def upload_cli(api:dict[str, str]):
     source = soup.find("meta", {"property": "og:site_name"})
     if source and source.get("content") == "Medium":
         logger.log("Extracting data from HTML...")
-        title = soup.find("meta", {"property": "og:title"}).get("content")
+        title_tag = soup.find("meta", {"property": "og:title"})
+        title = title_tag.get("content") if title_tag else None
+        if not isinstance(title, str) or not title.strip():
+            raise InvalidResponseError("Could not extract a valid article title from the page.")
         logger.success(f"Extracted title: {title}")
-        author = soup.find("meta", {"name": "author"}).get("content")
+
+        author_tag = soup.find("meta", {"name": "author"})
+        author = author_tag.get("content") if author_tag else None
+        if not isinstance(author, str) or not author.strip():
+            raise InvalidResponseError("Could not extract a valid article author from the page.")
         logger.success(f"Extracted author: {author}")
         
         json_script = soup.find('script', {'type': 'application/ld+json'})
-        json_data = json.loads(json_script.string)
-        date_published = json_data['datePublished']
+        if json_script is None or not json_script.string:
+            raise InvalidResponseError("Could not extract article metadata (ld+json) from the page.")
+        try:
+            json_data = json.loads(json_script.string)
+        except json.JSONDecodeError as e:
+            raise InvalidResponseError("Article metadata (ld+json) was not valid JSON.") from e
+        date_published = json_data.get('datePublished') if isinstance(json_data, dict) else None
+        if not isinstance(date_published, str) or len(date_published) < 4 or not date_published[:4].isdigit():
+            raise InvalidResponseError("Could not extract a valid publication date from the page.")
         logger.success(f"Extracted date: {date_published[:4]}")
         
         logger.warn("Paywall detected, bypassing...")
@@ -83,16 +100,25 @@ def upload_cli(api:dict[str, str]):
         logger.success("Paywall bypassed")
         
         text = parse_text(no_paywall_url)
+        if not isinstance(text, str) or not text.strip():
+            raise InvalidResponseError("Extracted article content was empty.")
         logger.success("Successfully extracted content")
         
         logger.log("Summarizing content, this might take a while...")
         summarizer = Summarizer(api["GEMINI_API_KEY"])
-        result = json.loads(summarizer.summarize(text))
+        raw_summary = summarizer.summarize(text)
+        try:
+            result = json.loads(raw_summary)
+        except json.JSONDecodeError as e:
+            raise InvalidResponseError("Summarizer response was not valid JSON.") from e
+        result = validate_summarizer_response(result)
         logger.success("Summarization complete")
         pprint(result)
         
         logger.log("Encrypting data to generate bearer token...")
         bearer = Encryption().get_bearer_authorization(api["jb_app_token"])
+        if not isinstance(bearer, str) or not bearer.strip():
+            raise InvalidResponseError("Failed to generate a valid bearer token.")
         logger.success("Bearer token generated")
         
         logger.log("Uploading data to AINS...")

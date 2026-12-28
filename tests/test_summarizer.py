@@ -10,7 +10,7 @@ def summarizer():
 @patch('google.generativeai.GenerativeModel')
 def test_summarize(mock_model, summarizer):
     mock_response = Mock()
-    mock_response.text = '{"summarize": "test summary", "review": "test review"}'
+    mock_response.text = '{"summarize": "This article talks about testing.", "review": "What I learned from the article is testing matters."}'
     
     mock_chat = Mock()
     mock_chat.send_message.return_value = mock_response
