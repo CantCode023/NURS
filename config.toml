@@ -1,6 +1,2 @@
-[API_KEYS]
-GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
-jb_app_token = "YOUR_JB_APP_TOKEN"
-
 SUBJECTS = ["computer science", "mathematics", "physics", "AI"]
 # Add more subjects/categories you wish to add

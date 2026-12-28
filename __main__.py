@@ -133,12 +133,14 @@ def update_api(api:dict[str,str]):
         if option == 1:
             gemini_api_key = Prompt.ask("Please enter your Gemini API key", password=True)
             save_api(gemini_api_key, api["jb_app_token"])
+            api["GEMINI_API_KEY"] = gemini_api_key
             logger.success("Gemini API key updated!")
             logger.info("Press enter to continue...")
             input()
         elif option == 2:
             jb_app_token = Prompt.ask("Please enter your jb_app_token", password=True)
             save_api(api["GEMINI_API_KEY"], jb_app_token)
+            api["jb_app_token"] = jb_app_token
             logger.success("jb_app_token updated!")
             logger.info("Press enter to continue...")
             input()
