@@ -91,7 +91,7 @@ def upload_cli(api:dict[str, str]):
         
         logger.log("Encrypting data to generate bearer token...")
         bearer = Encryption().get_bearer_authorization(api["jb_app_token"])
-        logger.success(f"Bearer token generated: {bearer}")
+        logger.success("Bearer token generated")
         
         logger.log("Uploading data to AINS...")
         nurs = NURS(api["GEMINI_API_KEY"], bearer)
@@ -113,7 +113,9 @@ def upload_cli(api:dict[str, str]):
             user=1
         )
         print(nilam.date)
-        pprint(nilam.json())
+        nilam_display = dict(nilam.json())
+        nilam_display.pop("provider", None)
+        pprint(nilam_display)
         response = nurs.upload(nilam)
         logger.success("Successfully uploaded data to AINS!")
         logger.info(response)

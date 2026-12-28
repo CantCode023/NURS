@@ -89,7 +89,7 @@ class NURS:
         logger.success(f"User ID fetched: {nilam.user}")
         logger.log("Encrypting data to generate provider...")
         nilam.provider = self.encryption.get_provider(nilam.get_provider_parameter())
-        logger.success(f"Successfully generated provider: {nilam.provider}")
+        logger.success("Successfully generated provider")
 
         response = self._request_api(URL, method="POST", data=nilam)
         return response
