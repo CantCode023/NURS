@@ -59,8 +59,17 @@ Discord: bd8344[/bright_black]"""
     
 REQUEST_TIMEOUT = 30
 
+def _require_api_keys(api:dict[str, str]) -> tuple[str, str]:
+    gemini = api.get("GEMINI_API_KEY")
+    jb = api.get("jb_app_token")
+    if not isinstance(gemini, str) or not gemini.strip() or not isinstance(jb, str) or not jb.strip():
+        raise InvalidResponseError("Missing required API credentials (GEMINI_API_KEY/jb_app_token).")
+    return gemini, jb
+
+
 def upload_cli(api:dict[str, str]):
     show_menu("")
+    gemini_api_key, jb_app_token = _require_api_keys(api)
     url = Prompt.ask("Please enter the URL of the article")
     r = requests.get(url, timeout=REQUEST_TIMEOUT)
     validate_http_response(r, context="Article fetch")
@@ -105,7 +114,7 @@ def upload_cli(api:dict[str, str]):
         logger.success("Successfully extracted content")
         
         logger.log("Summarizing content, this might take a while...")
-        summarizer = Summarizer(api["GEMINI_API_KEY"])
+        summarizer = Summarizer(gemini_api_key)
         raw_summary = summarizer.summarize(text)
         try:
             result = json.loads(raw_summary)
@@ -116,13 +125,13 @@ def upload_cli(api:dict[str, str]):
         pprint(result)
         
         logger.log("Encrypting data to generate bearer token...")
-        bearer = Encryption().get_bearer_authorization(api["jb_app_token"])
+        bearer = Encryption().get_bearer_authorization(jb_app_token)
         if not isinstance(bearer, str) or not bearer.strip():
             raise InvalidResponseError("Failed to generate a valid bearer token.")
         logger.success("Bearer token generated")
         
         logger.log("Uploading data to AINS...")
-        nurs = NURS(api["GEMINI_API_KEY"], bearer)
+        nurs = NURS(gemini_api_key, bearer)
         nilam = Nilam(
             title=title,
             author=author,
